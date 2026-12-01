@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isCouple() {
+      return isSignedIn() && request.auth.token.email in [
+        'jaindhruv1980@gmail.com',
+        'aditi68702sd@gmail.com'
+      ];
+    }
+
+    function isOwner(userId) {
+      return isCouple() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidLetter(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'body', 'teaser', 'status', 'author',
+        'writtenDateLabel', 'unlockDate', 'unlockTime', 'unlockAtMs',
+        'sealIcon', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'body', 'teaser', 'status', 'author',
+        'writtenDateLabel', 'unlockDate', 'unlockTime', 'unlockAtMs',
+        'sealIcon', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 10000
+      && data.teaser is string && data.teaser.size() <= 300
+      && data.status in ['draft', 'scheduled', 'unlocked']
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 60
+      && data.writtenDateLabel is string && data.writtenDateLabel.size() <= 40
+      && data.unlockDate is string && data.unlockDate.size() <= 20
+      && data.unlockTime is string && data.unlockTime.size() <= 10
+      && data.unlockAtMs is number && data.unlockAtMs >= 0
+      && data.sealIcon in ['favorite', 'star', 'mail', 'auto_awesome']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDiaryEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'body', 'mood', 'status',
+        'dateLabel', 'fullDateLabel', 'revealDate', 'revealTime',
+        'statusLabel', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'body', 'mood', 'status',
+        'dateLabel', 'fullDateLabel', 'revealDate', 'revealTime',
+        'statusLabel', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.body is string && data.body.size() <= 12000
+      && data.mood in ['Dreamy', 'Missing you', 'Grateful', 'Soft']
+      && data.status in ['draft', 'scheduled', 'shared']
+      && data.dateLabel is string && data.dateLabel.size() <= 60
+      && data.fullDateLabel is string && data.fullDateLabel.size() <= 80
+      && data.revealDate is string && data.revealDate.size() <= 20
+      && data.revealTime is string && data.revealTime.size() <= 10
+      && data.statusLabel is string && data.statusLabel.size() <= 80
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMemoryPin(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'category', 'categoryLabel', 'title', 'summary',
+        'fullNote', 'dateLabel', 'kind', 'imageUrl', 'imageAlt',
+        'tapeColor', 'tilt', 'pinnedBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'category', 'categoryLabel', 'title', 'summary',
+        'fullNote', 'dateLabel', 'kind', 'imageUrl', 'imageAlt',
+        'tapeColor', 'tilt', 'pinnedBy', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+      && data.category in ['know', 'memories', 'remind', 'jokes', 'thoughts']
+      && data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 60
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+      && data.fullNote is string && data.fullNote.size() >= 1 && data.fullNote.size() <= 3000
+      && data.dateLabel is string && data.dateLabel.size() <= 40
+      && data.kind in ['polaroid', 'note']
+      && data.imageUrl is string && data.imageUrl.size() <= 1000
+      && data.imageAlt is string && data.imageAlt.size() <= 200
+      && data.tapeColor in ['blush', 'lavender', 'gold']
+      && data.tilt in ['left', 'right']
+      && data.pinnedBy is string && data.pinnedBy.size() >= 1 && data.pinnedBy.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Shared couple space: Between Us
+    match /universe/shared {
+      match /letters/{letterId} {
+        allow read: if isCouple() && isValidId(letterId) && (
+          resource.data.ownerId == request.auth.uid ||
+          (resource.data.status != 'draft' && (
+            resource.data.status == 'unlocked' ||
+            request.time.toMillis() >= resource.data.unlockAtMs
+          ))
+        );
+        allow create: if isCouple()
+          && isValidId(letterId)
+          && incoming().ownerId == request.auth.uid;
+        allow update: if isCouple()
+          && isValidId(letterId)
+          && (existing().ownerId == request.auth.uid || incoming().diff(existing()).affectedKeys().hasOnly(['deleteApprovals', 'updatedAt']));
+        allow delete: if isCouple()
+          && isValidId(letterId)
+          && (existing().ownerId == request.auth.uid || ('deleteApprovals' in existing() && existing().deleteApprovals.hasAll(['Dhruv', 'Addy'])));
+      }
+
+      match /diaryEntries/{entryId} {
+        allow read: if isCouple() && isValidId(entryId) && (
+          resource.data.ownerId == request.auth.uid ||
+          resource.data.status == 'shared'
+        );
+        allow create: if isCouple()
+          && isValidId(entryId)
+          && incoming().ownerId == request.auth.uid;
+        allow update: if isCouple()
+          && isValidId(entryId)
+          && (existing().ownerId == request.auth.uid || incoming().diff(existing()).affectedKeys().hasOnly(['deleteApprovals', 'updatedAt']));
+        allow delete: if isCouple()
+          && isValidId(entryId)
+          && (existing().ownerId == request.auth.uid || ('deleteApprovals' in existing() && existing().deleteApprovals.hasAll(['Dhruv', 'Addy'])));
+      }
+
+      match /memories/{memoryId} {
+        allow read, create, update, delete: if isCouple() && isValidId(memoryId);
+      }
+    }
+
+    match /users/{userId} {
+      match /letters/{letterId} {
+        allow get: if isOwner(userId) && isValidId(letterId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(letterId)
+          && isValidLetter(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(letterId)
+          && isValidLetter(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().status != 'unlocked' || incoming().status == 'unlocked')
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'body', 'teaser', 'status', 'unlockDate', 'unlockTime', 'unlockAtMs', 'sealIcon', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(letterId);
+      }
+
+      match /diaryEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidDiaryEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidDiaryEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'body', 'mood', 'status', 'revealDate', 'revealTime', 'statusLabel', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(memoryId)
+          && isValidMemoryPin(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(memoryId)
+          && isValidMemoryPin(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'categoryLabel', 'title', 'summary', 'fullNote', 'tapeColor', 'tilt', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}

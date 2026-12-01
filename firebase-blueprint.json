@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "Letter": {
+      "title": "Letter",
+      "description": "A time-locked or unlocked love letter in the Time Vault.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "teaser": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "scheduled", "unlocked"]
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "writtenDateLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "unlockDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "unlockTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "unlockAtMs": {
+          "type": "number"
+        },
+        "sealIcon": {
+          "type": "string",
+          "enum": ["favorite", "star", "mail", "auto_awesome"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "body",
+        "teaser",
+        "status",
+        "author",
+        "writtenDateLabel",
+        "unlockDate",
+        "unlockTime",
+        "unlockAtMs",
+        "sealIcon",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiaryEntry": {
+      "title": "DiaryEntry",
+      "description": "A private or scheduled journal page in Addy's Diary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["Dreamy", "Missing you", "Grateful", "Soft"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "scheduled", "shared"]
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fullDateLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "revealDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "revealTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "statusLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "body",
+        "mood",
+        "status",
+        "dateLabel",
+        "fullDateLabel",
+        "revealDate",
+        "revealTime",
+        "statusLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryPin": {
+      "title": "MemoryPin",
+      "description": "A pinned polaroid or sticky note on the Little Things memory wall.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["know", "memories", "remind", "jokes", "thoughts"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "fullNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["polaroid", "note"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "imageAlt": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "tapeColor": {
+          "type": "string",
+          "enum": ["blush", "lavender", "gold"]
+        },
+        "tilt": {
+          "type": "string",
+          "enum": ["left", "right"]
+        },
+        "pinnedBy": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "categoryLabel",
+        "title",
+        "summary",
+        "fullNote",
+        "dateLabel",
+        "kind",
+        "imageUrl",
+        "imageAlt",
+        "tapeColor",
+        "tilt",
+        "pinnedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/letters/{letterId}": {
+      "schema": { "$ref": "#/entities/Letter" },
+      "description": "Time-vault letters belonging to a user's Between Us universe."
+    },
+    "/users/{userId}/diaryEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/DiaryEntry" },
+      "description": "Addy's private and scheduled diary pages."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryPin" },
+      "description": "Little Things corkboard polaroids and sticky notes."
+    }
+  }
+}
