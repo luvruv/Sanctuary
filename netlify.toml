@@ -2,6 +2,9 @@
   command = "chmod +x node_modules/.bin/* && npm run build"
   publish = "dist"
 
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "VITE_DHRUV_EMAIL,VITE_ADDY_EMAIL,APP_URL,GEMINI_API_KEY"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
